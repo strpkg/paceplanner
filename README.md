@@ -17,8 +17,6 @@ A highly granular, goal-oriented pace planning tool that breaks down any running
 
 ### How It Works (The Algorithm)
 
-The core of the app operates on a sound, first-order physiological model:
-
 1.  **Terrain Profiling:** The GPX file is processed, with elevation data smoothed (default 150 ft) to filter out GPS noise and highlight true terrain features.
 2.  **Grade Calculation:** The smoothed elevation profile is converted into a continuous percentage grade for each fine block (approx. 40–70m).
 3.  **Segmentation (Dynamic Programming):** The app uses dynamic programming to find the optimal breakpoints that minimize the squared grade error across the entire course, penalized by the **Grade Tolerance**. This results in the most logical and cohesive set of segments.
