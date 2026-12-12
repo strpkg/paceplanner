@@ -1,4 +1,4 @@
-# GPX Pace Strategist
+# Pace Planner - A GPX Pace Strategist
 
 A highly granular, goal-oriented pace planning tool that breaks down any running route (GPX file) into intelligently defined segments, providing a precise pacing strategy tailored to your physiological preferences. Built entirely in **Vanilla JavaScript**, this app allows you to visualize and adjust every nuance of your planned race effort, from gentle rolling terrain to extreme climbs.
 
