@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPX Pace Strategist</title>
+<style>
+:root{--ink:#18212b;--muted:#667085;--line:#e5e9ef;--blue:#1769d2;--bg:#f5f7fa;--green:#16834a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px clamp(18px,4vw,52px);background:white;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px}
+h1{font-size:23px;margin:0;font-weight:700}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1500px;margin:auto;padding:22px clamp(14px,3vw,36px) 48px}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 2px 8px #1a2b3b08}
+h2{font-size:16px;margin:0 0 14px}h3{font-size:14px;margin:0 0 9px}
+.field{margin:14px 0}.field label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:13px;margin-bottom:6px}
+input[type=file],input[type=number],select{width:100%;border:1px solid #cfd6df;border-radius:7px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit}
+input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+small,.hint{color:var(--muted);font-size:12px}
+.timegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.timegrid input{text-align:center}
+.range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:2px}
+button{border:0;background:var(--blue);color:#fff;padding:10px 14px;border-radius:8px;font-weight:650;cursor:pointer}
+button.secondary{background:#edf3fb;color:#1559a7}button:disabled{opacity:.45;cursor:not-allowed}
+.upload{border:1.5px dashed #aebdce;border-radius:10px;padding:16px;background:#f9fbfd}
+.upload input{font-size:12px}
+.status{margin-top:9px;font-size:12px;color:var(--muted);min-height:18px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.metric{background:white;border:1px solid var(--line);border-radius:11px;padding:13px}
+.metric span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.metric strong{display:block;font-size:21px;margin-top:3px;font-variant-numeric:tabular-nums}
+.chartwrap{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:14px}
+.charthead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+canvas{width:100%;height:260px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:white}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{padding:10px 11px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{background:#f8fafc;color:#526071;font-size:11px;position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:3px 7px;border-radius:20px;background:#edf2f7;font-size:10px;font-weight:650}
+.up{background:#fff0e9;color:#a74a19}.down{background:#eaf5ff;color:#1769a9}.flat{background:#edf5ee;color:#277443}
+.note{margin-top:13px;padding:11px 12px;border-radius:8px;background:#fff8e8;color:#77591a;font-size:12px}
+.empty{padding:45px 20px;text-align:center;color:var(--muted)}
+footer{max-width:1500px;margin:0 auto;padding:0 36px 28px;color:var(--muted);font-size:11px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){header{align-items:flex-start;flex-direction:column}.metrics{gap:7px}.metric strong{font-size:18px}canvas{height:220px}}
+</style>
+</head>
+<body>
+<header><div><h1>GPX Pace Strategist</h1><p>Turn course elevation into a goal-time pacing plan.</p></div><span class="pill">Vanilla JS · Runs locally</span></header>
+<main>
+<div class="layout">
+<aside class="panel">
+<h2>1. Course & goal</h2>
+<div class="upload"><div style="font-weight:650;margin-bottom:7px">Upload a GPX route</div><input id="gpxFile" type="file" accept=".gpx,application/gpx+xml"><div id="status" class="status">Your file stays in your browser. No upload to a server.</div></div>
+<div class="field"><label>Goal time <span class="hint">hh : mm : ss</span></label><div class="timegrid"><input id="hours" type="number" min="0" max="99" value="3" aria-label="Hours"><input id="minutes" type="number" min="0" max="59" value="5" aria-label="Minutes"><input id="seconds" type="number" min="0" max="59" value="0" aria-label="Seconds"></div></div>
+<div class="field"><label for="units">Pace units</label><select id="units"><option value="km">Minutes per kilometer</option><option value="mi">Minutes per mile</option></select></div>
+<div class="field"><label for="segmentLength">Target segment length <output id="segmentLengthOut">1.0 km</output></label><input id="segmentLength" type="range" min=".4" max="2.5" step=".1" value="1"><div class="hint">Shorter segments show more terrain detail. Similar grades are merged.</div></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<h2>2. Pacing controls</h2>
+<div class="field"><label for="split">Pacing strategy <output id="splitOut">Even</output></label><input id="split" type="range" min="-100" max="100" value="0"><div class="range-labels"><span>Positive split</span><span>Negative split</span></div><div class="hint">Controls the gradual pace trend from the start to the finish.</div></div>
+<div class="field"><label for="uphill">Uphill effort <output id="uphillOut">Balanced</output></label><input id="uphill" type="range" min="0" max="100" value="50"><div class="range-labels"><span>Conservative</span><span>Aggressive</span></div><div class="hint">Aggressive effort reduces the pace penalty assigned to climbs.</div></div>
+<div class="field"><label for="cap">Maximum pace adjustment <output id="capOut">20 sec/km</output></label><input id="cap" type="range" min="5" max="45" step="1" value="20"><div class="hint">Maximum terrain-driven change from baseline pace, before goal-time normalization.</div></div>
+<div class="field"><label for="smoothing">Elevation smoothing <output id="smoothOut">100 m</output></label><input id="smoothing" type="range" min="40" max="250" step="10" value="100"><div class="hint">Larger windows reduce GPS elevation noise.</div></div>
+<button id="recalc" style="width:100%" disabled>Update pacing plan</button>
+<div class="note">Pacing estimates are a starting point, not a validated course-specific physiological model. Check the elevation profile and use race experience to tune the controls.</div>
+</aside>
+<section>
+<div class="metrics">
+<div class="metric"><span>Course distance</span><strong id="distance">--</strong></div>
+<div class="metric"><span>Elevation gain</span><strong id="gain">--</strong></div>
+<div class="metric"><span>Elevation loss</span><strong id="loss">--</strong></div>
+<div class="metric"><span>Goal average pace</span><strong id="avgpace">--</strong></div>
+</div>
+<div class="chartwrap">
+<div class="charthead"><h2 style="margin:0">Elevation & pacing profile</h2><div class="legend"><span><i class="dot" style="background:#aeb7c2"></i>Elevation</span><span><i class="dot" style="background:#1769d2"></i>Planned pace</span></div></div>
+<canvas id="chart" width="1100" height="300"></canvas>
+<div id="chartHint" class="hint">Upload a GPX file to see the course profile and pacing plan.</div>
+</div>
+<div class="charthead"><h2 style="margin:0">Segment-by-segment strategy</h2><span class="hint" id="segmentCount"></span></div>
+<div class="tablewrap"><table><thead><tr><th>Segment</th><th>Distance</th><th>Grade</th><th>Gain / loss</th><th>Terrain</th><th>Target pace</th><th>Split time</th><th>Elapsed</th></tr></thead><tbody id="segments"><tr><td colspan="8" class="empty">Upload a GPX file to generate your pacing strategy.</td></tr></tbody></table></div>
+</section>
+</div>
+</main>
+<footer>GPX Pace Strategist · All calculations run locally in your browser. Grade-based pace adjustments are heuristic and should be calibrated against your own running data.</footer>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let route = null, plan = [];
+const MILE = 1609.344;
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const fmtTime = sec => { sec=Math.max(0,Math.round(sec)); const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`; };
+const fmtPace = sec => {const m=Math.floor(sec/60),s=Math.round(sec%60);return `${m}:${String(s).padStart(2,'0')}`;};
+const haversine = (a,b) => {const r=Math.PI/180, dLat=(b.lat-a.lat)*r,dLon=(b.lon-a.lon)*r;const x=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
+function parseGPX(text){
+ const xml=new DOMParser().parseFromString(text,'application/xml');
+ if(xml.querySelector('parsererror')) throw Error('This file is not valid GPX/XML.');
+ let nodes=[...xml.getElementsByTagName('trkpt')];
+ if(!nodes.length) nodes=[...xml.getElementsByTagName('rtept')];
+ if(!nodes.length) throw Error('No track or route points were found in this GPX.');
+ let pts=nodes.map(n=>({lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:Number(n.getElementsByTagName('ele')[0]?.textContent)}))
+ .filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Number.isFinite(p.ele));
+ if(pts.length<3) throw Error('At least three points with elevation data are required.');
+ let dist=0;pts[0].d=0;
+ for(let i=1;i<pts.length;i++){dist+=haversine(pts[i-1],pts[i]);pts[i].d=dist;}
+ if(dist<100) throw Error('The route appears to be too short.');
+ // Collapse duplicate/near-duplicate distances.
+ pts=pts.filter((p,i)=>i===0||p.d-pts[i-1].d>1);
+ return pts;
+}
+function interp(points,d){
+ let lo=0,hi=points.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(points[mid].d<d)lo=mid+1;else hi=mid;}
+ const b=points[lo],a=points[Math.max(0,lo-1)];
+ if(a===b||b.d===a.d)return b.ele;
+ const t=(d-a.d)/(b.d-a.d);return a.ele+(b.ele-a.ele)*t;
+}
+function smoothSamples(points,windowM){
+ const total=points[points.length-1].d, step=20, out=[];
+ for(let d=0;d<=total;d+=step){
+  const lo=Math.max(0,d-windowM/2),hi=Math.min(total,d+windowM/2);
+  // Sample at fixed intervals and average to suppress noisy GPS altitude.
+  let sum=0,n=0;for(let x=lo;x<=hi;x+=20){sum+=interp(points,x);n++;}
+  out.push({d,ele:sum/n});
+ }
+ if(out[out.length-1].d<total)out.push({d:total,ele:interp(points,total)});
+ return out;
+}
+function elevationStats(samples){
+ let gain=0,loss=0;for(let i=1;i<samples.length;i++){const delta=samples[i].ele-samples[i-1].ele;if(delta>0)gain+=delta;else loss-=delta;}return {gain,loss};
+}
+function makeSegments(samples,targetM){
+ const total=samples[samples.length-1].d, step=targetM, raw=[];
+ for(let start=0;start<total;start+=step){
+  const end=Math.min(total,start+step), a=interpSamples(samples,start),b=interpSamples(samples,end);
+  const grade=(b-a)/(end-start)*100;
+  raw.push({start,end,dist:end-start,gain:Math.max(0,b-a),loss:Math.max(0,a-b),grade});
+ }
+ // Merge adjacent similar-grade chunks; also absorb very short final chunks.
+ const merged=[];
+ for(const s of raw){
+  const prev=merged[merged.length-1];
+  if(prev && ((Math.abs(s.grade-prev.grade)<1.25 && prev.dist+s.dist<=targetM*1.65) || s.dist<targetM*.42)){
+   const old=prev.dist;prev.end=s.end;prev.dist+=s.dist;prev.gain+=s.gain;prev.loss+=s.loss;
+   prev.grade=(prev.grade*old+s.grade*s.dist)/prev.dist;
+  } else merged.push({...s});
+ }
+ // A short last segment is folded into its predecessor.
+ if(merged.length>1 && merged[merged.length-1].dist<targetM*.55){
+  const s=merged.pop(),p=merged[merged.length-1],old=p.dist;p.end=s.end;p.dist+=s.dist;p.gain+=s.gain;p.loss+=s.loss;p.grade=(p.grade*old+s.grade*s.dist)/p.dist;
+ }
+ return merged;
+}
+function interpSamples(samples,d){
+ let lo=0,hi=samples.length-1;while(lo<hi){const m=(lo+hi)>>1;if(samples[m].d<d)lo=m+1;else hi=m;}
+ const b=samples[lo],a=samples[Math.max(0,lo-1)];if(a===b||b.d===a.d)return b.ele;
+ return a.ele+(b.ele-a.ele)*(d-a.d)/(b.d-a.d);
+}
+function goalSeconds(){return Math.max(1,(+ $('hours').value||0)*3600+(+$('minutes').value||0)*60+(+$('seconds').value||0));}
+function calculate(){
+ if(!route)return;
+ const units=$('units').value, unitM=units==='mi'?MILE:1000, total=route.samples.at(-1).d;
+ const goal=goalSeconds(),base=goal/(total/unitM),cap=+$('cap').value;
+ const effort=+$('uphill').value/100, split=+$('split').value/100;
+ const segs=makeSegments(route.samples,+$('segmentLength').value*1000);
+ let raw=segs.map((s,i)=>{
+  const g=s.grade;
+  // Heuristic: uphill cost rises with grade; downhill benefit is deliberately smaller.
+  let terrain= g>=0 ? g*(5.2-1.9*effort) : -Math.min(Math.abs(g)*2.1,9);
+  terrain=clamp(terrain,-cap,cap);
+  const position=(s.start+s.end)/(2*total);
+  // Positive split: faster early, slower late. Negative split: the reverse.
+  const splitDelta=split*(position-.5)*Math.min(18,cap*.8);
+  return {...s,rawPace:Math.max(base*.72,base+terrain+splitDelta)};
+ });
+ // Solve a single scale factor so total elapsed time exactly matches goal.
+ const rawDuration=raw.reduce((sum,s)=>sum+s.dist/(s.rawPace/unitM),0);
+ const scale=goal/rawDuration;
+ plan=raw.map(s=>({...s,pace:s.rawPace*scale,seconds:s.dist/(s.rawPace*scale/unitM)}));
+ render();
+}
+function render(){
+ const total=route.samples.at(-1).d,unit=$('units').value,unitM=unit==='mi'?MILE:1000,goal=goalSeconds();
+ const stats=elevationStats(route.samples);
+ $('distance').textContent=(total/1000).toFixed(2)+' km';
+ $('gain').textContent=Math.round(stats.gain)+' m';
+ $('loss').textContent=Math.round(stats.loss)+' m';
+ $('avgpace').textContent=fmtPace(goal/(total/unitM))+'/'+(unit==='mi'?'mi':'km');
+ $('segmentCount').textContent=plan.length+' segments';
+ let elapsed=0;
+ $('segments').innerHTML=plan.map((s,i)=>{
+  elapsed+=s.seconds;const terrain=s.grade>0.5?'Uphill':s.grade<-.5?'Downhill':'Flat';
+  const cls=terrain==='Uphill'?'up':terrain==='Downhill'?'down':'flat';
+  const start=(s.start/1000).toFixed(2),end=(s.end/1000).toFixed(2);
+  const d=(s.dist/unitM).toFixed(2),gainloss=`+${Math.round(s.gain)} / −${Math.round(s.loss)} m`;
+  return `<tr><td>${String(i+1).padStart(2,'0')} <span class="hint">${start}–${end} km</span></td><td>${d} ${unit}</td><td>${s.grade>=0?'+':''}${s.grade.toFixed(1)}%</td><td>${gainloss}</td><td><span class="pill ${cls}">${terrain}</span></td><td><b>${fmtPace(s.pace)}/${unit}</b></td><td>${fmtTime(s.seconds)}</td><td>${fmtTime(elapsed)}</td></tr>`;
+ }).join('');
+ $('chartHint').textContent=`${plan.length} pacing segments · Goal ${fmtTime(goal)} · Planned finish ${fmtTime(plan.reduce((a,s)=>a+s.seconds,0))}`;
+ drawChart();
+}
+function drawChart(){
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height,pad={l:45,r:18,t:15,b:30};
+ ctx.clearRect(0,0,w,h);
+ const samples=route.samples,total=samples.at(-1).d;
+ const minE=Math.min(...samples.map(s=>s.ele)),maxE=Math.max(...samples.map(s=>s.ele));
+ const emin=Math.floor(minE/20)*20,emax=Math.ceil(maxE/20)*20||emin+20;
+ const x=d=>pad.l+(d/total)*(w-pad.l-pad.r),y=e=>h-pad.b-(e-emin)/(emax-emin)*(h-pad.t-pad.b);
+ // elevation fill
+ ctx.beginPath();samples.forEach((s,i)=>i?ctx.lineTo(x(s.d),y(s.ele)):ctx.moveTo(x(s.d),y(s.ele)));
+ ctx.lineTo(x(total),h-pad.b);ctx.lineTo(x(0),h-pad.b);ctx.closePath();ctx.fillStyle='#e3e7eb';ctx.fill();
+ ctx.strokeStyle='#aeb7c2';ctx.lineWidth=2;ctx.beginPath();samples.forEach((s,i)=>i?ctx.lineTo(x(s.d),y(s.ele)):ctx.moveTo(x(s.d),y(s.ele)));ctx.stroke();
+ // segment pace line mapped to a separate normalized lower band, with colored grade segments
+ const pMin=Math.min(...plan.map(s=>s.pace)),pMax=Math.max(...plan.map(s=>s.pace));
+ const py=p=>h-pad.b-8-(p-pMin)/(Math.max(1,pMax-pMin))*(h-pad.t-pad.b)*.34;
+ plan.forEach(s=>{
+  const color=s.grade>0.5?'#e06a35':s.grade<-.5?'#1783c5':'#31a36a';
+  ctx.strokeStyle=color;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x(s.start),py(s.pace));ctx.lineTo(x(s.end),py(s.pace));ctx.stroke();
+ });
+ // axes
+ ctx.fillStyle='#687586';ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText(`${Math.round(emax)} m`,4,18);ctx.fillText(`${Math.round(emin)} m`,4,h-pad.b);
+ ctx.textAlign='center';ctx.fillText('0 km',x(0),h-7);ctx.fillText((total/1000).toFixed(1)+' km',x(total),h-7);
+}
+function updateLabels(){
+ const s=+$('split').value,u=+$('uphill').value,c=+$('cap').value,sm=+$('smoothing').value;
+ $('splitOut').textContent=Math.abs(s)<8?'Even':s<0?'Negative split':'Positive split';
+ $('uphillOut').textContent=u<34?'Conservative':u>66?'Aggressive':'Balanced';
+ $('capOut').textContent=c+' sec/km';$('smoothOut').textContent=sm+' m';
+ $('segmentLengthOut').textContent=(+$('segmentLength').value).toFixed(1)+' km';
+}
+$('gpxFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ $('status').textContent='Reading route…';
+ try{
+  const text=await file.text(),points=parseGPX(text),samples=smoothSamples(points,+$('smoothing').value);
+  route={points,samples};$('status').textContent=`Loaded ${points.length.toLocaleString()} points · ${(samples.at(-1).d/1000).toFixed(2)} km`;
+  $('recalc').disabled=false;calculate();
+ }catch(err){route=null;$('status').textContent=err.message;$('recalc').disabled=true;}
+});
+['split','uphill','cap','smoothing','segmentLength'].forEach(id=>$(id).addEventListener('input',()=>{updateLabels();if(route&&id==='smoothing'){route.samples=smoothSamples(route.points,+$('smoothing').value);}if(route)calculate();}));
+['hours','minutes','seconds','units'].forEach(id=>$(id).addEventListener('change',()=>{if(route)calculate();}));
+$('recalc').addEventListener('click',()=>{if(route){route.samples=smoothSamples(route.points,+$('smoothing').value);calculate();}});
+updateLabels();
+})();
+</script>
+</body>
+</html>
