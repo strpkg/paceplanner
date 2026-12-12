@@ -1,4 +1,4 @@
-# GPX Pace Strategist
+# Pace Planner, a GPX Pace Strategist
 
 A web app that takes a GPX file and generates a running pace plan. It breaks the route into segments based on grade changes and adjusts pace for elevation gain and loss. The plan is normalized to your goal time.
 
