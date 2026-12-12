@@ -1,93 +1,88 @@
-# Pace Planner - A GPX Pace Strategist
+# GPX Pace Strategist
 
-A highly granular, goal-oriented pace planning tool that breaks down any running route (GPX file) into intelligently defined segments, providing a precise pacing strategy tailored to your physiological preferences. Built entirely in **Vanilla JavaScript**, this app allows you to visualize and adjust every nuance of your planned race effort, from gentle rolling terrain to extreme climbs.
-
----
-
-### Key Features
-
-*   **Grade-Driven Segmentation:** Segments are no longer fixed chunks. The app dynamically creates segments where the grade *changes*, ensuring each segment is defined by a coherent terrain feature (e.g., one steady climb, one descent, one flat section).
-*   **Minetti Energy Model:** Pacing is calculated based on the energy cost of running at various grades, which is then precisely normalized to meet your **Goal Time**.
-*   **Fine-Grain vs. Segment Plan Toggle:** Instantly switch between the plan dictated by the *dynamic segment boundaries* or a hyper-detailed "Fine-Grain" pace profile (analogous to Riemann summation).
-*   **Intuitive Calibration:** A complete suite of sliders allows you to tune the model's response to terrain, providing granular control over how much you slow on climbs and gain on descents.
-*   **Intelligent Defaults & Presets:** The app automatically suggests a **Goal Time** based on the loaded course distance, and the **Race Distance** can be set to Auto-detect.
-*   **Per-Section Resets:** Reset the Pacing Controls, Segmentation parameters, or Course/Goal settings independently, preserving your customizations.
+A web app that takes a GPX file and generates a running pace plan. It breaks the route into segments based on grade changes and adjusts pace for elevation gain and loss. The plan is normalized to your goal time.
 
 ---
 
-### How It Works (The Algorithm)
+## Features
 
-1.  **Terrain Profiling:** The GPX file is processed, with elevation data smoothed (default 150 ft) to filter out GPS noise and highlight true terrain features.
-2.  **Grade Calculation:** The smoothed elevation profile is converted into a continuous percentage grade for each fine block (approx. 40–70m).
-3.  **Segmentation (Dynamic Programming):** The app uses dynamic programming to find the optimal breakpoints that minimize the squared grade error across the entire course, penalized by the **Grade Tolerance**. This results in the most logical and cohesive set of segments.
-4.  **Pace Calculation:** Each segment's pace is determined by averaging the pace factors of its constituent blocks, adjusted by the Minetti curve:
-    $$\text{Pace Factor} = 1 + (\text{Minetti Excess}) \times \text{Sensitivity} \times \text{Effort Factor}$$
-5.  **Normalization:** All calculated segment paces are then rescaled proportionally so that the sum of the segment times perfectly equals your input Goal Time.
-
----
-
-### Control Panel: Tuning Your Strategy
-
-You can adjust these sliders to match your personal running style and the known characteristics of the course.
-
-#### Segmentation Controls
-| Control | Range | Default | Explanation & Capping |
-| :--- | :--- | :--- | :--- |
-| **Grade Tolerance** | $0.25\% \text{ to } 6\%$ | **$2\%$** | **(The primary slicer)** Sets the penalty for creating a new segment. The app calculates breakpoints where the average grade between adjacent blocks differs by more than $\text{Tolerance} \times \sqrt{0.25 / L}$ (where $L$ is segment length). *Default of 2% is a good balance for synthetic courses.* |
-| **Minimum Segment Length** | $0.05 \text{ mi to } 1 \text{ mi}$ | **$0.2 \text{ mi}$** | The hard minimum length for any segment. Prevents micro-blips from creating too many trivial segments. |
-| **Elevation Smoothing** | $50 \text{ ft to } 600 \text{ ft}$ | **$150 \text{ ft}$** | Filters the elevation profile. Lower values retain noisy GPS data (best for *recorded tracks*); higher values smooth out rolling terrain (best for *clean/DEM-corrected GPX*). |
-
-#### 🏃 Pacing Controls
-| Control | Range | Default | Explanation & Capping |
-| :--- | :--- | :--- | :--- |
-| **Uphill Sensitivity** | $0\% \text{ to } 200\%$ | **$60\%$** | **(Climb Penalty)** Multiplier on the Minetti climb cost. $100\%$ is the raw model prediction. $0\%$ means climbs cost no extra time. $200\%$ exaggerates the climb penalty (suitable for technical/trail running). |
-| **Downhill Sensitivity** | $0\% \text{ to } 100\%$ | **$30\%$** | **(Descent Benefit)** Multiplier on the Minetti descent benefit. $0\%$ ignores descents entirely. $100\%$ is the raw model prediction. This setting now includes a steep-descent taper. |
-| **Split Strategy** | $-200 \text{ to } +200$ | **$0$ (Even)** | Controls the pace differential between the start and end. Positive values ($\text{e.g., }+100$) mean the second half is slower (fade). Negative values ($\text{e.g., }-100$) mean the second half is faster (negative split). |
-| **Conservative Start** | $0 \text{ to } 100\%$ | **$0$** | Controls the initial effort. At full scale, the first **$20\%$ of the race** is paced slower, fading linearly to zero at the 20% mark. |
-
-#### 🏁 Course & Goal Controls
-| Control | Type | Default | Explanation |
-| :--- | :--- | :--- | :--- |
-| **Goal Time** | Input Field | *Preset based on distance* | Manually set your target finish time. The plan is always normalized to this. |
-| **Race Distance** | Dropdown | *Auto* | Scales the visualization to standard race distances. Options include: `Auto` (detects GPX distance), `5K`, `10K`, `Half Marathon`, `Marathon`, `4 mi`, etc. |
+- Upload a GPX file (any route)
+- Automatic segment creation based on terrain grade
+- Fine-grain toggle for detailed mile-by-mile pace
+- Adjustable sliders for sensitivity, splits, and conservative start
+- Automatic goal time presets based on distance
+- Race distance dropdown with Auto-detect
 
 ---
 
-### Data Outputs & Visualization
+## Controls
 
-The results are displayed across three synchronized views:
+### Segmentation
+| Control | Range | Default | What it does |
+|---------|-------|---------|--------------|
+| Grade Tolerance | 0.25% to 6% | 2% | How much grade change before creating a new segment |
+| Minimum Segment Length | 0.05 to 1 mi | 0.2 mi | Shortest possible segment |
+| Elevation Smoothing | 50 to 600 ft | 150 ft | Filters GPS noise in elevation data |
 
-#### Elevation & Pacing Profile (Chart)
-A line graph visualizing the elevation profile over distance.
-*   **Pace Line:** Higher is **Faster** (pace displayed in $\text{min/mile}$).
-*   **Hover Tooltip:** When hovering over the chart, a compact, semi-transparent tooltip appears showing: **Segment Number / Total Segments $\cdot$ Distance (mi) $\cdot$ Suggested Pace $\cdot$ Grade ($\pm$%)**. This highlights the corresponding row in both tables below.
+### Pacing
+| Control | Range | Default | What it does |
+|---------|-------|---------|--------------|
+| Uphill Sensitivity | 0% to 200% | 60% | How much slower you go on climbs |
+| Downhill Sensitivity | 0% to 100% | 30% | How much faster you go on descents |
+| Split Strategy | -200 to +200 | 0 | Pace difference between first and second half |
+| Conservative Start | 0 to 100% | 0 | Slower start, faster finish |
 
-#### Segment Strategy Table (Collapsible)
-A dynamic list detailing each segment:
-*   **Segment Count:** Automatically determined by the tolerance logic.
-*   **Net Grade:** The average grade ($\pm \%$) for that segment.
-*   **Gain / Loss:** Vertical elevation change in feet ($\text{ft}$).
-*   **Pace / Split:** The suggested pace ($\text{min/mi}$) and the split percentage from the segment's average pace relative to the segment's flat-pace baseline.
-*   **Time:** Segment duration.
-*   **Hover Interaction:** Highlights the matching row in the *Mile-by-Mile Table* and the corresponding point on the *Profile Chart*.
-*   **Collapsibility:** The table header can be clicked to expand/collapse the list, keeping the segment count visible at all times.
-
-#### Mile-by-Mile Table (Toggleable)
-This table breaks down the plan down to the 1-mile increment:
-*   **Toggle Modes:** Switch between **Segment Plan** (default) and **Fine-Grain** (high-resolution blocks).
-*   **Plan vs. Fine:** Shows the pace difference between the segment-averaged pace and the true underlying block pace.
-*   **Metrics:** Includes Net Grade, Gain/Loss, Segments covered by this mile, Suggested Pace, Split, and Elapsed Time.
-*   **Hover Interaction:** Hovering a row shades the corresponding mile span on the Profile Chart and highlights the overlapping segment(s) in the Segment Strategy Table.
+### Course
+| Control | Type | Default | What it does |
+|---------|------|---------|--------------|
+| Goal Time | Input | Auto-preset | Your target finish time |
+| Race Distance | Dropdown | Auto | Scales the chart to standard race lengths |
 
 ---
 
-### Usage & Experience
+## Output
 
-1.  **Upload GPX:** Upload your `.gpx` file. The application immediately reads the distance and sets the default Goal Time preset.
-2.  **Tune:** Adjust the sliders to reflect your personal running style.
-3.  **Analyze:** Observe how the Segments, Miles, and Chart interact and update in real-time.
-4.  **Reset:** Use the specialized "Reset All" buttons to quickly return any section to its default state.
+The app shows three synchronized views:
 
-***
+1. **Chart** - Elevation profile with pace line (higher = faster)
+2. **Segment Table** - List of segments with grade, gain/loss, pace, and split
+3. **Mile-by-Mile Table** - Breakdown by mile with a toggle for Fine-Grain mode
 
-**Built in Vanilla JavaScript**
+Hovering the chart highlights the matching row in the tables. Hovering a table row highlights the corresponding section on the chart.
+
+---
+
+## Defaults
+
+- Uphill Sensitivity: 60%
+- Downhill Sensitivity: 30%
+- Grade Tolerance: 2%
+- Smoothing: 150 ft
+- Split Strategy: 0 (even)
+- Conservative Start: 0 (none)
+- Minimum Segment Length: 0.2 mi
+- Goal Time: Auto-preset based on distance
+
+---
+
+## Usage
+
+1. Upload a GPX file
+2. Adjust sliders to match your running style
+3. Review the segment plan and mile breakdown
+4. Use reset buttons to restore defaults per section
+
+---
+
+## Notes
+
+- Segments are created dynamically, not fixed
+- The plan always sums to your goal time exactly
+- Elevation data is smoothed to reduce GPS noise
+- Goal time presets: 5K (30 min), 10K (55 min), Half (2:00), Marathon (3:30), etc.
+- Settings save to your browser automatically
+- Reset buttons restore section-specific defaults
+
+---
+
+Built with Vanilla JavaScript.
