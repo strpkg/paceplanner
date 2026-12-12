@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GPX Pace Strategist</title>
+<style>
+:root{--ink:#18212b;--muted:#667085;--line:#e5e9ef;--blue:#1769d2;--bg:#f5f7fa;--card:#fff;--soft:#f8fafc;--bd:#cfd6df;--elev:#e3e7eb;--elevl:#aeb7c2;--axis:#687586;--note-bg:#fff8e8;--note-ink:#77591a;--btn2:#edf3fb;--up-bg:#fff0e9;--up-ink:#a74a19;--dn-bg:#eaf5ff;--dn-ink:#1769a9;--fl-bg:#edf5ee;--fl-ink:#277443;--pill:#edf2f7;--th:#526071;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6ebf1;--muted:#97a3b3;--line:#2a3340;--blue:#4c92ec;--bg:#0f141a;--card:#171e27;--soft:#1c2531;--bd:#35404f;--elev:#232c38;--elevl:#5b6a7d;--axis:#9aa7b8;--note-bg:#2a2412;--note-ink:#e3c982;--btn2:#1f2c3d;--up-bg:#3a2216;--up-ink:#f0a578;--dn-bg:#14293a;--dn-ink:#7cc0ee;--fl-bg:#15291d;--fl-ink:#7fd1a0;--pill:#243040;--th:#a9b5c4;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e6ebf1;--muted:#97a3b3;--line:#2a3340;--blue:#4c92ec;--bg:#0f141a;--card:#171e27;--soft:#1c2531;--bd:#35404f;--elev:#232c38;--elevl:#5b6a7d;--axis:#9aa7b8;--note-bg:#2a2412;--note-ink:#e3c982;--btn2:#1f2c3d;--up-bg:#3a2216;--up-ink:#f0a578;--dn-bg:#14293a;--dn-ink:#7cc0ee;--fl-bg:#15291d;--fl-ink:#7fd1a0;--pill:#243040;--th:#a9b5c4;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px clamp(18px,4vw,52px);background:var(--card);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px}
+h1{font-size:23px;margin:0;font-weight:700}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1500px;margin:auto;padding:22px clamp(14px,3vw,36px) 48px}
+.layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px}
+h2{font-size:16px;margin:0 0 14px}
+.field{margin:14px 0}.field label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:13px;margin-bottom:6px}
+output{color:var(--blue);font-weight:650}
+input[type=file],input[type=number],select{width:100%;border:1px solid var(--bd);border-radius:7px;padding:9px 10px;background:var(--card);color:var(--ink);font:inherit}
+input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+.hint{color:var(--muted);font-size:12px}
+.timegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.timegrid input{text-align:center}
+.range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:2px}
+.upload{border:1.5px dashed var(--bd);border-radius:10px;padding:16px;background:var(--soft)}.upload input{font-size:12px}
+.status{margin-top:9px;font-size:12px;color:var(--muted);min-height:18px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px}
+.metric span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.metric strong{display:block;font-size:21px;margin-top:3px;font-variant-numeric:tabular-nums}
+.chartwrap{position:relative;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:14px}
+.charthead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+canvas{width:100%;height:260px;display:block;touch-action:pan-y;cursor:crosshair}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{padding:10px 11px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{background:var(--soft);color:var(--th);font-size:11px}
+th:first-child,td:first-child{text-align:left}tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:3px 7px;border-radius:20px;background:var(--pill);font-size:10px;font-weight:650}
+.up{background:var(--up-bg);color:var(--up-ink)}.down{background:var(--dn-bg);color:var(--dn-ink)}.flat{background:var(--fl-bg);color:var(--fl-ink)}
+.note{margin-top:13px;padding:11px 12px;border-radius:8px;background:var(--note-bg);color:var(--note-ink);font-size:12px}
+.empty{padding:45px 20px;text-align:center;color:var(--muted)}
+tr.hl td{background:color-mix(in srgb,var(--blue) 16%,transparent)}
+tbody tr:hover td{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.lr{display:flex;align-items:center;gap:6px}
+.hint.clamp{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
+button.more{background:none;border:0;padding:0;margin-top:2px;color:var(--muted);opacity:.7;font:11px system-ui,sans-serif;cursor:pointer}
+button.more:hover{opacity:1;text-decoration:underline}
+.tog{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tog button{background:transparent;color:var(--muted);border:0;padding:4px 10px;font:600 11px system-ui,sans-serif;cursor:pointer}
+.tog button.on{background:var(--blue);color:#fff}
+summary.charthead{display:flex;cursor:pointer;list-style:none;user-select:none}
+summary.charthead::-webkit-details-marker{display:none}
+summary.charthead h2::before{content:"\25B8";display:inline-block;width:1.1em;color:var(--muted);transition:transform .15s}
+details[open]>summary.charthead h2::before{transform:rotate(90deg)}
+button.reset{background:transparent;color:var(--muted);border:1px solid var(--line);padding:0 7px;font:600 11px/18px system-ui,sans-serif;border-radius:6px;cursor:pointer}
+button.reset:hover{color:var(--blue);border-color:var(--blue)}
+.tip{position:absolute;display:none;pointer-events:none;z-index:5;background:color-mix(in srgb,var(--ink) 72%,transparent);backdrop-filter:blur(3px);color:var(--card);padding:4px 8px;border-radius:6px;font-size:11px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+footer{max-width:1500px;margin:0 auto;padding:0 36px 28px;color:var(--muted);font-size:11px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){header{align-items:flex-start;flex-direction:column}.metrics{gap:7px}.metric strong{font-size:18px}canvas{height:220px}}
+</style>
+</head>
+<body>
+<header><div><h1>GPX Pace Strategist</h1><p>Turn course elevation into a goal-time pacing plan. Imperial units.</p></div><span class="pill">Vanilla JS · Runs locally</span></header>
+<main>
+<div class="layout">
+<aside class="panel">
+<div class="charthead" style="margin-bottom:14px"><h2 style="margin:0">1. Course and goal</h2><button type="button" id="resetCourse" class="reset" title="Reset the goal time and race distance">Reset</button></div>
+<div class="upload"><div style="font-weight:650;margin-bottom:7px">Upload a GPX route</div><input id="gpxFile" type="file" accept=".gpx,application/gpx+xml"><div id="status" class="status">Your file stays in your browser. Nothing is uploaded.</div></div>
+<div class="field"><label for="race">Race distance <span class="hint">normalizes GPX length</span></label><select id="race"><option value="raw">Use GPX distance as is</option><option value="auto">Auto (snap if within 2%)</option><option value="3.10686">5K</option><option value="4">4 mi</option><option value="5">5 mi</option><option value="6.21371">10K</option><option value="9.32057">15K</option><option value="10">10 mi</option><option value="13.10938">Half marathon</option><option value="18.64114">30K</option><option value="26.21875">Marathon</option><option value="31.06856">50K</option></select><div class="hint">Recorded GPS tracks usually run long. This scales the distance axis to the official length and keeps the elevation, so grades and paces are corrected.</div></div>
+<div class="field"><label>Goal time <span class="hint">hh : mm : ss</span></label><div class="timegrid"><input id="hours" type="number" min="0" max="99" value="3" aria-label="Hours"><input id="minutes" type="number" min="0" max="59" value="5" aria-label="Minutes"><input id="seconds" type="number" min="0" max="59" value="0" aria-label="Seconds"></div></div>
+<hr>
+<div class="charthead" style="margin-bottom:0"><h2 style="margin:0">2. Pacing controls</h2><button type="button" id="resetPacing" class="reset" title="Reset the pacing sliders to defaults">Reset all</button></div>
+<div class="field"><label for="split">Split strategy <output id="splitOut"></output></label><input id="split" type="range" min="-200" max="200" step="5" value="0"><div class="range-labels"><span>Positive split</span><span>Negative split</span></div><div class="hint">The readout is the pace change from the first half to the second half: + means the second half is slower (a fade), - means it is faster (a negative split). Race data: most runners fade, and the best results come from even or slightly positive splits, so large values in either direction are exploratory.</div></div>
+<div class="field"><label for="start">Conservative start <output id="startOut"></output></label><input id="start" type="range" min="0" max="100" value="0"><div class="range-labels"><span>Off</span><span>Very conservative</span></div><div class="hint">Eases the first 20% of the race, up to about 6% slower at the gun and fading linearly to zero at the 20% mark. Time is recovered later.</div></div>
+<div class="field"><label for="sens">Uphill sensitivity <output id="sensOut"></output></label><input id="sens" type="range" min="0" max="200" step="5" value="60"><div class="hint">Pace cost of climbing, as a percentage of the Minetti energy-cost curve. Lower means you hold more pace on climbs, so flats and descents run slower to balance the goal. 100% is the full Minetti equal-energy cost. Published estimates run from roughly 50% to 100% at typical road grades. Above 100% suits low-intensity or technical running such as ultras and trails.</div><div class="hint" id="upEx"></div></div>
+<div class="field"><label for="dsens">Downhill sensitivity <output id="dsensOut"></output></label><input id="dsens" type="range" min="0" max="100" step="5" value="30"><div class="hint">How much of a descent's energy saving becomes speed. 0% ignores descents. 25 to 35% matches the best real-world gains of about 10 to 12% faster at -8% grade, so treat that as the realistic range. Above about 40% the credit at steep grades exceeds anything observed; raise it only to give gentle descents (-1 to -4%) more credit, and expect steep ones to be overstated. Credit holds from -8% to -9%, then fades to zero at -18% because braking and muscle damage limit steep descents. The line below shows what your setting does.</div><div class="hint" id="dnEx"></div></div>
+
+<hr>
+<div class="charthead" style="margin-bottom:0"><h2 style="margin:0">3. Segmentation</h2><button type="button" id="resetSeg" class="reset" title="Reset the segmentation sliders to defaults">Reset all</button></div>
+<div class="field"><label for="tol">Grade tolerance <output id="tolOut"></output></label><input id="tol" type="range" min=".25" max="6" step=".05" value="2"><div class="range-labels"><span>More segments</span><span>Fewer segments</span></div><div class="hint">A stretch of about 1% of the race (0.1 to 0.35 mi) or more gets its own segment when its grade differs from its neighbors by more than this. Longer stretches need less difference. It uses grade only, so goal time and the sensitivities never move the segment breaks. The app picks the count from the course and the smoothing. Minimum segment length is a separate hard limit.</div></div>
+<div class="field"><label for="minLen">Minimum segment length <output id="minLenOut"></output></label><input id="minLen" type="range" min=".05" max="1" step=".05" value=".2"><div class="hint">No segment will be shorter than this.</div></div>
+<div class="field"><label for="smoothing">Elevation smoothing <output id="smoothOut"></output></label><input id="smoothing" type="range" min="50" max="600" step="50" value="150"><div class="hint">Feeds the pace model and the gain and loss figures. Lower keeps rolling terrain, higher suppresses GPS noise. Tune it until gain roughly matches the published course gain.</div></div>
+<div class="note">Grade model: Minetti running energy cost, scaled separately for climbs and descents by the two sensitivity sliders. Descent benefit is held at its -8% value, then tapers to zero between -9% and -18% grade. It is a heuristic, not a validated course-specific model. Calibrate against your own data.</div>
+</aside>
+<section>
+<div class="metrics">
+<div class="metric"><span>Course distance</span><strong id="distance">--</strong></div>
+<div class="metric"><span>Elevation gain</span><strong id="gain">--</strong></div>
+<div class="metric"><span>Elevation loss</span><strong id="loss">--</strong></div>
+<div class="metric"><span>Goal average pace</span><strong id="avgpace">--</strong></div>
+</div>
+<div class="chartwrap">
+<div class="charthead"><h2 style="margin:0">Elevation and pacing profile</h2><div class="legend"><span><i class="dot" style="background:var(--elevl)"></i>Elevation</span><span><i class="dot" style="background:#e06a35"></i>Climb</span><span><i class="dot" style="background:#31a36a"></i>Flat</span><span><i class="dot" style="background:#1783c5"></i>Descent</span></div></div>
+<canvas id="chart"></canvas><div id="tip" class="tip"></div>
+<div id="chartHint" class="hint">Upload a GPX file to see the course profile and pacing plan. Pace line: higher is faster. Hover the chart to inspect a segment.</div>
+</div>
+<details open><summary class="charthead"><h2 style="margin:0">Segment strategy</h2><span class="hint" id="segmentCount"></span></summary>
+<div class="tablewrap"><table><thead><tr><th>Segment</th><th>Distance</th><th>Grade</th><th>Gain / loss</th><th>Terrain</th><th>Target pace</th><th>vs avg</th><th>Split</th><th>Elapsed</th></tr></thead><tbody id="segments"><tr><td colspan="9" class="empty">Upload a GPX file to generate your pacing strategy.</td></tr></tbody></table></div></details>
+<div class="charthead" style="margin-top:22px"><h2 style="margin:0">Mile-by-mile summary</h2><span style="display:flex;gap:12px;align-items:center"><span class="hint" id="mileCount"></span><span class="tog"><button type="button" id="modePlan" class="on">Segment plan</button><button type="button" id="modeFine">Fine-grain</button></span></span></div>
+<div class="hint" id="mileNote" style="margin-bottom:8px"></div>
+<div class="tablewrap"><table><thead><tr><th>Mile</th><th>Gain / loss</th><th>Net grade</th><th>Segment</th><th>Pace</th><th>Plan vs fine</th><th>Split</th><th>Elapsed</th></tr></thead><tbody id="miles"><tr><td colspan="8" class="empty">Upload a GPX file to see mile splits.</td></tr></tbody></table></div>
+</section>
+</div>
+</main>
+<footer>All calculations run locally in your browser. Pace adjustments are heuristic.</footer>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const MI = 1609.344, FT = 3.28084;
+let route = null, plan = [], fine = [], mileMode = 'plan';
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const fmtTime = sec => { sec=Math.max(0,Math.round(sec)); const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`; };
+const fmtPace = sec => { sec=Math.round(sec); return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; };
+const fmtDelta = sec => { const r=Math.round(sec); return `${r<0?'-':'+'}${fmtPace(Math.abs(r))}`; };
+const haversine = (a,b) => {const r=Math.PI/180,dLat=(b.lat-a.lat)*r,dLon=(b.lon-a.lon)*r;const x=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
+
+function parseGPX(text){
+ const xml=new DOMParser().parseFromString(text,'application/xml');
+ if(xml.querySelector('parsererror')) throw Error('This file is not valid GPX/XML.');
+ let nodes=[...xml.getElementsByTagName('trkpt')];
+ if(!nodes.length) nodes=[...xml.getElementsByTagName('rtept')];
+ if(!nodes.length) throw Error('No track or route points were found in this GPX.');
+ let pts=nodes.map(n=>({lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:Number(n.getElementsByTagName('ele')[0]?.textContent)}))
+  .filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Number.isFinite(p.ele));
+ if(pts.length<3) throw Error('At least three points with elevation data are required.');
+ let dist=0;pts[0].d=0;
+ for(let i=1;i<pts.length;i++){dist+=haversine(pts[i-1],pts[i]);pts[i].d=dist;}
+ if(dist<100) throw Error('The route appears to be too short.');
+ const out=[pts[0]];
+ for(let i=1;i<pts.length;i++) if(pts[i].d-out[out.length-1].d>1) out.push(pts[i]);
+ return out;
+}
+function interp(points,d){
+ let lo=0,hi=points.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(points[mid].d<d)lo=mid+1;else hi=mid;}
+ const b=points[lo],a=points[Math.max(0,lo-1)];
+ if(a===b||b.d===a.d)return b.ele;
+ return a.ele+(b.ele-a.ele)*(d-a.d)/(b.d-a.d);
+}
+function smoothSamples(points,windowM){
+ const total=points[points.length-1].d,step=20,out=[];
+ for(let d=0;d<=total;d+=step){
+  const lo=Math.max(0,d-windowM/2),hi=Math.min(total,d+windowM/2);
+  let sum=0,n=0;for(let x=lo;x<=hi;x+=20){sum+=interp(points,x);n++;}
+  out.push({d,ele:sum/n});
+ }
+ if(out[out.length-1].d<total)out.push({d:total,ele:interp(points,total)});
+ return out;
+}
+function elevationStats(S){
+ let gain=0,loss=0;for(let i=1;i<S.length;i++){const e=S[i].ele-S[i-1].ele;if(e>0)gain+=e;else loss-=e;}return {gain,loss};
+}
+// The pace model runs on equal fine blocks (40 m or more, at most 600). Segmentation is a separate step.
+function makeBlocks(S){
+ const total=S.at(-1).d,n=Math.min(600,Math.max(1,Math.floor(total/40))),B=total/n,out=[];
+ for(let k=0;k<n;k++){
+  const a=k*B,b=(k+1)*B,ea=interp(S,a),eb=interp(S,b);
+  out.push({start:a,end:b,dist:B,gain:Math.max(0,eb-ea),loss:Math.max(0,ea-eb),grade:(eb-ea)/B*100});
+ }
+ return out;
+}
+const tolG=()=>+$('tol').value;
+// Penalized optimal partitioning of the block GRADE profile (least squares, dynamic programming).
+// The penalty per segment is set so two stretches of the reference length (1% of the race, 0.1 to 0.35 mi) whose grades differ by tol percentage
+// points are exactly worth splitting. Grade only, so goal time never changes the breakpoints.
+function segmentPlan(bl,minM,tol){
+ const n=bl.length,B=bl[0].dist,minB=Math.max(1,Math.round(minM/B)),refM=clamp(n*B/MI*.01,.1,.35)*MI,lam=Math.max(1,Math.round(refM/B))*tol*tol/2;
+ const P=new Float64Array(n+1),Q=new Float64Array(n+1);
+ for(let i=0;i<n;i++){P[i+1]=P[i]+bl[i].grade;Q[i+1]=Q[i]+bl[i].grade*bl[i].grade;}
+ const cost=(i,j)=>{const s=P[j]-P[i];return Q[j]-Q[i]-s*s/(j-i);};
+ const INF=1e18,F=new Float64Array(n+1).fill(INF),prv=new Int32Array(n+1);
+ F[0]=0;
+ for(let j=minB;j<=n;j++){
+  for(let i=0;i<=j-minB;i++){if(F[i]>=INF)continue;const v=F[i]+cost(i,j)+lam;if(v<F[j]){F[j]=v;prv[j]=i;}}
+ }
+ const cuts=[n];for(let j=n;j>0;){j=prv[j];cuts.push(j);}
+ cuts.reverse();
+ return cuts.slice(1).map((b,t)=>{
+  const a=cuts[t],seg=bl.slice(a,b),dist=seg.length*B;
+  const gain=seg.reduce((s,x)=>s+x.gain,0),loss=seg.reduce((s,x)=>s+x.loss,0),seconds=seg.reduce((s,x)=>s+x.seconds,0);
+  return {start:bl[a].start,end:bl[b-1].end,dist,gain,loss,grade:(gain-loss)/dist*100,seconds,pace:seconds/(dist/MI)};
+ });
+}
+// Minetti et al. (2002) metabolic cost of running, J/kg/m, grade as a fraction. Flat = 3.6.
+const minetti = x => 155.4*x**5-30.4*x**4-43.3*x**3+46.3*x**2+19.5*x+3.6;
+function gradeFactor(gp,up,down){
+ if(gp>=0){
+  const x=Math.min(gp,20)/100;
+  return 1+(minetti(x)/3.6-1)*up;
+ }
+ // Descent credit: Minetti saving (held at its -8% value for steeper grades), tapered to zero between -9% and -18%, scaled by the slider.
+ const a=-gp;
+ return 1-(1-minetti(-Math.min(a,8)/100)/3.6)*clamp((18-a)/9,0,1)*down;
+}
+const goalSeconds=()=>Math.max(1,(+$('hours').value||0)*3600+(+$('minutes').value||0)*60+(+$('seconds').value||0));
+const smoothM=()=>+$('smoothing').value/FT;
+// Starting goal by course length in miles (minutes). Lower bound inclusive, so ranges never overlap.
+const GOALS=[[30,240],[25,210],[22,180],[19,150],[16,120],[12,90],[8,60],[6,45],[5,35],[4,30],[3,20],[0,15]];
+function setDefaultGoal(mi){const m=GOALS.find(g=>mi>=g[0])[1];$('hours').value=Math.floor(m/60);$('minutes').value=m%60;$('seconds').value=0;}
+
+function calculate(){
+ if(!route)return;
+ const total=route.samples.at(-1).d,goal=goalSeconds(),base=goal/(total/MI);
+ const up=+$('sens').value/100,down=+$('dsens').value/100,split=+$('split').value/100,start=+$('start').value/100;
+ const blocks=makeBlocks(route.samples);
+ const raw=blocks.map(s=>{
+  const terrain=base*(gradeFactor(s.grade,up,down)-1);
+  const mid=(s.start+s.end)/2,pos=mid/total;
+  // split > 0 is negative split: slower early, faster late.
+  let f=1-split*(pos-.5)*2*.05;
+  f*=1+start*.06*clamp(1-mid/(.2*total),0,1);
+  return {...s,rawPace:Math.max(base*.6,(base+terrain)*f)};
+ });
+ // Single scale factor so elapsed time lands exactly on the goal. Time = miles * sec/mi.
+ const rawDur=raw.reduce((a,s)=>a+s.dist/MI*s.rawPace,0);
+ const scale=goal/rawDur;
+ fine=raw.map(s=>({...s,pace:s.rawPace*scale,seconds:s.dist/MI*s.rawPace*scale}));plan=segmentPlan(fine,+$('minLen').value*MI,tolG());
+ render();
+}
+function render(){
+ const total=route.samples.at(-1).d,goal=goalSeconds(),avg=goal/(total/MI),st=elevationStats(route.samples);
+ $('distance').textContent=(total/MI).toFixed(2)+' mi';
+ $('gain').textContent=Math.round(st.gain*FT).toLocaleString()+' ft';
+ $('loss').textContent=Math.round(st.loss*FT).toLocaleString()+' ft';
+ $('avgpace').textContent=fmtPace(avg)+'/mi';
+ $('segmentCount').textContent=plan.length+' segments';
+ let elapsed=0;
+ $('segments').innerHTML=plan.map((s,i)=>{
+  elapsed+=s.seconds;
+  const t=s.grade>0.5?'Uphill':s.grade<-.5?'Downhill':(s.gain+s.loss)/s.dist>.03?'Rolling':'Flat',cls=t==='Uphill'?'up':t==='Downhill'?'down':t==='Rolling'?'roll':'flat';
+  return `<tr data-seg="${i}"><td>${String(i+1).padStart(2,'0')} <span class="hint">${(s.start/MI).toFixed(2)} to ${(s.end/MI).toFixed(2)} mi</span></td><td>${(s.dist/MI).toFixed(2)} mi</td><td>${s.grade>=0?'+':''}${s.grade.toFixed(1)}%</td><td>+${Math.round(s.gain*FT)} / -${Math.round(s.loss*FT)} ft</td><td><span class="pill ${cls}">${t}</span></td><td><b>${fmtPace(s.pace)}/mi</b></td><td>${fmtDelta(s.pace-avg)}</td><td>${fmtTime(s.seconds)}</td><td>${fmtTime(elapsed)}</td></tr>`;
+ }).join('');
+ $('chartHint').textContent=`${plan.length} segments · Planned finish ${fmtTime(plan.reduce((a,s)=>a+s.seconds,0))} · Pace line: higher is faster`;renderMiles();
+ drawChart();
+}
+function drawChart(){
+ if(!route||!plan.length)return;
+ const c=$('chart'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*dpr;c.height=h*dpr;const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+ const pad=PAD,S=route.samples,total=S.at(-1).d,totalMi=total/MI;
+ const es=S.map(s=>s.ele*FT),emin=Math.floor(Math.min(...es)/50)*50,emax=Math.max(emin+50,Math.ceil(Math.max(...es)/50)*50);
+ const x=d=>pad.l+d/total*(w-pad.l-pad.r),y=e=>h-pad.b-(e-emin)/(emax-emin)*(h-pad.t-pad.b);
+ ctx.beginPath();S.forEach((s,i)=>i?ctx.lineTo(x(s.d),y(s.ele*FT)):ctx.moveTo(x(s.d),y(s.ele*FT)));
+ ctx.strokeStyle=col('--elevl');ctx.lineWidth=2;ctx.stroke();
+ ctx.lineTo(x(total),h-pad.b);ctx.lineTo(x(0),h-pad.b);ctx.closePath();ctx.fillStyle=col('--elev');ctx.fill();
+ if(hv&&(hv.a!=null||plan[hv.i])){const ha=hv.a!=null?hv.a:plan[hv.i].start,hb=hv.b!=null?hv.b:plan[hv.i].end;ctx.fillStyle=col('--blue');ctx.globalAlpha=.16;ctx.fillRect(x(ha),pad.t,x(hb)-x(ha),h-pad.t-pad.b);ctx.globalAlpha=1;if(hv.d!=null){ctx.strokeStyle=col('--blue');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(hv.d),pad.t);ctx.lineTo(x(hv.d),h-pad.b);ctx.stroke();}}
+ const pMin=Math.min(...plan.map(s=>s.pace)),pMax=Math.max(...plan.map(s=>s.pace));
+ const py=p=>h-pad.b-8-(pMax-p)/Math.max(1,pMax-pMin)*(h-pad.t-pad.b)*.34;
+ plan.forEach(s=>{
+  ctx.strokeStyle=s.grade>0.5?'#e06a35':s.grade<-.5?'#1783c5':'#31a36a';
+  ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x(s.start)+2,py(s.pace));ctx.lineTo(x(s.end)-2,py(s.pace));ctx.stroke();
+ });
+ ctx.fillStyle=col('--axis');ctx.font='11px system-ui';ctx.textAlign='left';
+ ctx.fillText(`${emax} ft`,4,16);ctx.fillText(`${emin} ft`,4,h-pad.b);
+ ctx.textAlign='center';
+ const step=totalMi>15?5:totalMi>6?2:1;
+ for(let m=0;m<totalMi;m+=step){if(totalMi-m<step*.6)continue;ctx.fillText(m+' mi',Math.max(x(m*MI),pad.l+8),h-7);}
+ ctx.textAlign='right';ctx.fillText(totalMi.toFixed(1)+' mi',w-2,h-7);
+}
+const PAD={l:52,r:14,t:14,b:26};
+let hv=null;
+function renderMiles(){
+ hv=null;$('tip').style.display='none';
+ const S=route.samples,total=S.at(-1).d,rows=[];let elapsed=0;
+ for(let m=0;m*MI<total-1;m++){
+  const a=m*MI,b=Math.min(total,(m+1)*MI),frac=(b-a)/MI;
+  let sp=0,sf=0;const ids=[];
+  plan.forEach((s,i)=>{const o=Math.min(b,s.end)-Math.max(a,s.start);if(o>0){sp+=o/MI*s.pace;ids.push(i+1);}});
+  fine.forEach(s=>{const o=Math.min(b,s.end)-Math.max(a,s.start);if(o>0)sf+=o/MI*s.pace;});
+  const sec=mileMode==='fine'?sf:sp;
+  const ele=[interp(S,a)];S.forEach(p=>{if(p.d>a&&p.d<b)ele.push(p.ele);});ele.push(interp(S,b));
+  let g=0,l=0;for(let i=1;i<ele.length;i++){const e=ele[i]-ele[i-1];if(e>0)g+=e;else l-=e;}
+  const grade=(ele.at(-1)-ele[0])/(b-a)*100;
+  elapsed+=sec;
+  const seg=ids.length<3?ids.join(', '):ids[0]+' to '+ids.at(-1);
+  rows.push(`<tr data-mile="${m}"><td>${frac<.995?'Last '+frac.toFixed(2)+' mi':m+1}</td><td>+${Math.round(g*FT)} / -${Math.round(l*FT)} ft</td><td>${grade>=0?'+':''}${grade.toFixed(1)}%</td><td>${seg}</td><td><b>${fmtPace(sec/frac)}/mi</b></td><td>${fmtDelta((sp-sf)/frac)}</td><td>${fmtTime(sec)}</td><td>${fmtTime(elapsed)}</td></tr>`);
+ }
+ $('miles').innerHTML=rows.join('');
+ $('mileCount').textContent=rows.length+' rows';
+ $('mileNote').textContent=mileMode==='fine'?'Fine-grain: splits from the full-resolution pace model (blocks of about 40 to 70 m), ignoring grade tolerance and minimum segment length. Everything else still applies. Plan vs fine is how far the segment plan sits from this, in sec/mi.':'Segment plan: splits from the segment strategy above, so they match what you would run. Plan vs fine is how far each mile sits from the full-resolution model, in sec/mi.';
+ $('modePlan').className=mileMode==='plan'?'on':'';$('modeFine').className=mileMode==='fine'?'on':'';
+}
+function setHover(e){
+ if(!route||!plan.length)return;
+ const c=$('chart'),r=c.getBoundingClientRect(),total=route.samples.at(-1).d;
+ const d=(e.clientX-r.left-PAD.l)/(r.width-PAD.l-PAD.r)*total;
+ if(d<0||d>total)return clearHover();
+ let i=plan.findIndex(s=>d<=s.end);if(i<0)i=plan.length-1;
+ const s=plan[i],tip=$('tip'),wr=c.parentElement.getBoundingClientRect();
+ tip.innerHTML=`<b>Seg ${i+1}/${plan.length}</b> · ${(d/MI).toFixed(2)} mi · ${fmtPace(s.pace)}/mi · ${s.grade>=0?'+':''}${s.grade.toFixed(1)}%`;
+ tip.style.display='block';
+ let lx=e.clientX-wr.left+14;if(lx+tip.offsetWidth>wr.width-6)lx=e.clientX-wr.left-tip.offsetWidth-14;
+ tip.style.left=Math.max(4,lx)+'px';tip.style.top=Math.max(4,e.clientY-wr.top-tip.offsetHeight-12)+'px';
+ document.querySelectorAll('tr.hl').forEach(t=>t.classList.remove('hl'));
+ document.querySelector(`#segments tr[data-seg="${i}"]`)?.classList.add('hl');
+ document.querySelector(`#miles tr[data-mile="${Math.floor(d/MI)}"]`)?.classList.add('hl');
+ hv={d,i};drawChart();
+}
+function clearHover(){hv=null;$('tip').style.display='none';document.querySelectorAll('tr.hl').forEach(t=>t.classList.remove('hl'));drawChart();}
+const RACES=[['5K',3.10686],['4 mi',4],['5 mi',5],['10K',6.21371],['15K',9.32057],['10 mi',10],['Half marathon',13.10938],['30K',18.64114],['Marathon',26.21875],['50K',31.06856]];
+// Race distance normalization: scale the distance axis to the official length and keep elevation as is.
+function racePick(mi){
+ const v=$('race').value;
+ if(v==='raw')return null;
+ if(v!=='auto'&&+v>0)return +v;
+ let best=null;
+ RACES.forEach(r=>{const e=Math.abs(mi/r[1]-1);if(e<=.02&&(!best||e<best.e))best={e,mi:r[1]};});
+ return best?best.mi:null;
+}
+function applyDistance(){
+ const P=route.points,raw=P[P.length-1].d0,target=racePick(raw/MI),k=target?target*MI/raw:1;
+ P.forEach(p=>{p.d=p.d0*k;});
+ route.samples=smoothSamples(P,smoothM());
+ let msg=`Loaded ${P.length.toLocaleString()} points · GPX ${(raw/MI).toFixed(2)} mi`;
+ if(target){const nm=(RACES.find(r=>Math.abs(r[1]-target)<1e-4)||['custom'])[0];msg+=` scaled to ${target.toFixed(2)} mi (${nm}, ${k>=1?'+':''}${((k-1)*100).toFixed(1)}%)`;}
+ if(Math.abs(k-1)>.05)msg+='. Large change, check the race selection.';
+ $('status').textContent=msg;
+}
+const KEY='gpxPaceStrategist.v2';
+const sliders=()=>[...document.querySelectorAll('.field input[type=range]')];
+function saveSettings(){try{const o={};sliders().forEach(i=>{if(+i.value!==+i.defaultValue)o[i.id]=i.value;});localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+function loadSettings(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o)return;sliders().forEach(i=>{const v=+o[i.id];if(o[i.id]!=null&&Number.isFinite(v)&&v>=+i.min&&v<=+i.max)i.value=String(v);});}catch(e){}}
+function resetGroup(ids){
+ ids.forEach(id=>{const i=$(id);i.value=i.defaultValue;});
+ updateLabels();saveSettings();
+ if(route){route.samples=smoothSamples(route.points,smoothM());calculate();}
+}
+function resetCourse(){
+ ['hours','minutes','seconds'].forEach(id=>{$(id).value=$(id).defaultValue;});
+ $('race').value='raw';
+ if(route){applyDistance();setDefaultGoal(route.samples.at(-1).d/MI);calculate();}
+}
+function updateLabels(){
+ const s=+$('split').value,st=+$('start').value;
+ {const r=s/100,hd=Math.abs((1-.025*r)/(1+.025*r)-1)*100;$('splitOut').textContent=Math.abs(s)<4?'Even':(s<0?'+':'-')+hd.toFixed(1)+'%';}
+ $('startOut').textContent=st?st+'%':'Off';
+ $('dsensOut').textContent=$('dsens').value+'%';
+ $('sensOut').textContent=$('sens').value+'%';
+ document.querySelectorAll('.field input[type=range]').forEach(i=>{const b=i.parentElement.querySelector('.reset');if(b)b.style.visibility=+i.value===+i.defaultValue?'hidden':'visible';});
+ $('tolOut').textContent=(+$('tol').value).toFixed(2)+'% grade';
+ {const U=+$('sens').value/100,D=+$('dsens').value/100,f=g=>{const v=(gradeFactor(g,U,D)-1)*100;return (v>=0?'+':'')+v.toFixed(0)+'%';};
+ $('upEx').textContent='Pace vs flat at +3% / +5% / +8% grade: '+[3,5,8].map(f).join(' / ')+'.';
+ $('dnEx').textContent='Pace vs flat at -3% / -8% / -12% grade: '+[-3,-8,-12].map(f).join(' / ')+' (negative is faster).';}
+ $('minLenOut').textContent=(+$('minLen').value).toFixed(2)+' mi';
+ $('smoothOut').textContent=$('smoothing').value+' ft';
+}
+$('gpxFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ $('status').textContent='Reading route…';
+ try{
+  const points=parseGPX(await file.text());points.forEach(p=>{p.d0=p.d;});
+  route={points,samples:null};applyDistance();setDefaultGoal(route.samples.at(-1).d/MI);
+  
+  calculate();
+ }catch(err){route=null;plan=[];$('status').textContent=err.message;}
+});
+['split','start','sens','dsens','tol','minLen'].forEach(id=>$(id).addEventListener('input',()=>{updateLabels();calculate();}));
+$('smoothing').addEventListener('input',()=>{updateLabels();if(route){route.samples=smoothSamples(route.points,smoothM());calculate();}});
+['hours','minutes','seconds'].forEach(id=>$(id).addEventListener('input',calculate));
+window.addEventListener('resize',drawChart);
+['pointermove','pointerdown'].forEach(ev=>$('chart').addEventListener(ev,setHover));
+$('chart').addEventListener('pointerleave',clearHover);
+loadSettings();sliders().forEach(i=>i.addEventListener('input',saveSettings));
+$('race').addEventListener('change',()=>{if(!route)return;applyDistance();calculate();});
+$('resetPacing').addEventListener('click',()=>resetGroup(['split','start','sens','dsens']));
+$('resetSeg').addEventListener('click',()=>resetGroup(['tol','minLen','smoothing']));
+$('resetCourse').addEventListener('click',resetCourse);
+$('modePlan').addEventListener('click',()=>{mileMode='plan';if(route)renderMiles();});
+$('modeFine').addEventListener('click',()=>{mileMode='fine';if(route)renderMiles();});
+document.querySelectorAll('.field > .hint').forEach(h=>{
+ if(h.id==='upEx'||h.id==='dnEx')return;
+ h.classList.add('clamp');
+ 
+ const b=document.createElement('button');b.type='button';b.className='more';b.textContent='see more';
+ b.addEventListener('click',()=>{h.dataset.open=h.dataset.open==='1'?'0':'1';syncHints();});
+ h.after(b);h._more=b;
+});
+// Measure the natural height with the clamp off: scrollHeight is unreliable on line-clamped boxes.
+function syncHints(){document.querySelectorAll('.field > .hint').forEach(h=>{
+ const b=h._more;if(!b)return;
+ const open=h.dataset.open==='1';h.classList.remove('clamp');
+ const lh=parseFloat(getComputedStyle(h).lineHeight)||17,full=h.getBoundingClientRect().height;
+ const over=full>lh*2+2||(full===0&&h.textContent.length>120);
+ b.hidden=!over;if(over&&!open)h.classList.add('clamp');
+ b.textContent=open?'see less':'see more';
+});}
+syncHints();window.addEventListener('resize',syncHints);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncHints);if(window.ResizeObserver&&document.querySelector('aside'))new ResizeObserver(syncHints).observe(document.querySelector('aside'));
+$('segments').addEventListener('mouseover',e=>{const tr=e.target.closest('tr[data-seg]');if(!tr)return;const i=+tr.dataset.seg;if(hv&&hv.d==null&&hv.i===i)return;hv={d:null,i};drawChart();});
+$('segments').addEventListener('mouseleave',()=>{if(hv&&hv.d==null){hv=null;drawChart();}});
+$('miles').addEventListener('mouseover',e=>{const tr=e.target.closest('tr[data-mile]');if(!tr||!route)return;const m=+tr.dataset.mile,a=m*MI,b=Math.min(route.samples.at(-1).d,(m+1)*MI);if(hv&&hv.a===a)return;hv={d:null,i:null,a,b};drawChart();});
+$('miles').addEventListener('mouseleave',()=>{if(hv&&hv.a!=null){hv=null;drawChart();}});
+document.querySelectorAll('.field input[type=range]').forEach(inp=>{
+ const lab=inp.parentElement.querySelector('label'),out=lab.querySelector('output'),btn=document.createElement('button'),wrap=document.createElement('span');
+ btn.type='button';btn.className='reset';btn.textContent='Reset';btn.title='Reset to default';
+ btn.addEventListener('click',()=>{inp.value=inp.defaultValue;inp.dispatchEvent(new Event('input',{bubbles:true}));});
+ wrap.className='lr';out.replaceWith(wrap);wrap.append(out,btn);
+});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawChart);
+updateLabels();
+})();
+</script>
+</body>
+</html>
