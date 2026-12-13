@@ -2,7 +2,12 @@
 
 A client-side web app that takes a GPX file and generates a running pace plan. It breaks the route into segments based on grade changes and adjusts pace for elevation gain and loss. The plan is normalized to your goal time.
 
----
+## Usage
+
+1. Upload a GPX file
+2. Adjust sliders to match your running style
+3. Review the segment plan and mile breakdown
+4. Use reset buttons to restore defaults per section
 
 ## Features
 
@@ -12,8 +17,6 @@ A client-side web app that takes a GPX file and generates a running pace plan. I
 - Adjustable sliders for sensitivity, splits, and conservative start
 - Automatic goal time presets based on distance
 - Race distance dropdown with Auto-detect
-
----
 
 ## Controls
 
@@ -38,8 +41,6 @@ A client-side web app that takes a GPX file and generates a running pace plan. I
 | Goal Time | Input | Auto-preset | Your target finish time |
 | Race Distance | Dropdown | Auto | Scales the chart to standard race lengths |
 
----
-
 ## Output
 
 The app shows three synchronized views:
@@ -49,8 +50,6 @@ The app shows three synchronized views:
 3. **Mile-by-Mile Table** - Breakdown by mile with a toggle for Fine-Grain mode
 
 Hovering the chart highlights the matching row in the tables. Hovering a table row highlights the corresponding section on the chart.
-
----
 
 ## Defaults
 
@@ -62,17 +61,6 @@ Hovering the chart highlights the matching row in the tables. Hovering a table r
 - Conservative Start: 0 (none)
 - Minimum Segment Length: 0.2 mi
 - Goal Time: Auto-preset based on distance
-
----
-
-## Usage
-
-1. Upload a GPX file
-2. Adjust sliders to match your running style
-3. Review the segment plan and mile breakdown
-4. Use reset buttons to restore defaults per section
-
----
 
 ## Notes
 
