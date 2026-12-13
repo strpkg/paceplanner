@@ -11,7 +11,6 @@ A client-side web app that takes a GPX file and generates a running pace plan. I
 
 ## Features
 
-- Upload a GPX file (any route)
 - Automatic segment creation based on terrain grade
 - Fine-grain toggle for detailed mile-by-mile pace
 - Adjustable sliders for sensitivity, splits, and conservative start
