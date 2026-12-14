@@ -14,6 +14,7 @@ A fully client-side web app that takes a GPX file and generates a running pace p
 - Automatic segment creation based on terrain grade
 - View plan segment-by-segment or mile-by-mile
 - Auto-adjust uploaded course to common race distances (5K, 4M, 10K, Half, Full)
+- Retains your uploaded elevation data, does not overwrite it like Garmin PacePro
 - Adjustable sliders for sensitivity, splits, and conservative start
 - Race distance dropdown with Auto-detect
 
