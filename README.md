@@ -5,16 +5,16 @@ A client-side web app that takes a GPX file and generates a running pace plan. I
 ## Usage
 
 1. Upload a GPX file
-2. Adjust sliders to match your running style
+2. Adjust sliders to match your pacing and running style
 3. Review the segment plan and mile breakdown
 4. Use reset buttons to restore defaults per section
 
 ## Features
 
 - Automatic segment creation based on terrain grade
-- Fine-grain toggle for detailed mile-by-mile pace
+- View plan segment-by-segment or mile-by-mile
+- Auto-adjust uploaded course to common race distances (5K, 4M, 10K, Half, Full)
 - Adjustable sliders for sensitivity, splits, and conservative start
-- Automatic goal time presets based on distance
 - Race distance dropdown with Auto-detect
 
 ## Controls
